@@ -43,9 +43,9 @@ int main(void)
     double x_arr[MAX_PTS];
     double* y_arr;
     const char* err_msg;
-    const char* fn_name;
+    const char* fn_name = "";
     char sort_dir;
-    MathFunc current_f;
+    MathFunc current_f = NULL;
 
     // Переменные для П32
     int n_rand;
