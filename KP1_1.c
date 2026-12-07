@@ -116,7 +116,6 @@ int main(void)
                 break;
             }
 
-            // ЕДИНЫЙ СПОСОБ: fill_array теперь сама проверяет границы
             n = fill_array(a, b, dx, type, x_arr);
             if (n == 0) {
                 printf("Ошибка ввода границ, шаг <= 0 или превышен лимит (%d).\n", MAX_PTS);
@@ -218,7 +217,6 @@ int main(void)
             current_f = (fn == 1) ? math_Y : math_V;
             fn_name = (fn == 1) ? "Y(x)" : "V(x)";
 
-            // 1. Набор введённых аргументов
             printf("\n--- 1. Набор введенных аргументов ---\n");
             printf("Введите количество аргументов N (до %d): ", MAX_PTS);
             if (scanf("%d", &n_rand) != 1 || n_rand < 1 || n_rand > MAX_PTS) {
@@ -230,7 +228,7 @@ int main(void)
             for (i = 0; i < n_rand; i++) {
                 if (scanf("%lf", &x_arr[i]) != 1) {
                     clear_input();
-                    n_rand = 0; // Сбрасываем, чтобы пропустить вывод
+                    n_rand = 0;
                     break;
                 }
             }
@@ -240,7 +238,6 @@ int main(void)
                 else printf("  %s(%.4f) = %.6g\n", fn_name, x_arr[i], y);
             }
 
-            // 2. Десять аргументов по xmin и dx
             printf("\n--- 2. Десять аргументов с шагом ---\n");
             printf("Введите xmin и dx: ");
             if (scanf("%lf %lf", &a, &dx) != 2) {
@@ -254,7 +251,6 @@ int main(void)
                 else printf("  %s(%.4f) = %.6g\n", fn_name, x, y);
             }
 
-            // 3. N случайных аргументов
             printf("\n--- 3. N случайных аргументов ---\n");
             printf("Введите N, xmin, xmax: ");
             if (scanf("%d %lf %lf", &n_rand, &rand_a, &rand_b) != 3) {
@@ -281,8 +277,6 @@ int main(void)
     return 0;
 }
 
-/* --- Реализация --- */
-
 void show_info(void) {
     puts("----------------------------------------------------");
     puts("|                 КУРСОВАЯ РАБОТА                  |");
@@ -295,7 +289,6 @@ void show_info(void) {
     puts("----------------------------------------------------");
 }
 
-// Очищает поток ввода от случайного мусора (букв, лишних пробелов)
 void clear_input(void) {
     int c;
     while ((c = getchar()) != '\n' && c != EOF);
@@ -318,7 +311,6 @@ const char* check_error(MathFunc f, double x) {
     if (f == math_V) {
         if (x > 2.0 && x + 1.0 > MAX_X) return "выход за выбранное ограничение";
 
-        // ИСПРАВЛЕНИЕ: Проверяем косинус, чтобы точно ловить разрывы (включая 1.5708)
         if (x >= -2.0 && x <= 2.0) {
             if (fabs(cos(x)) < 0.001) return "разрыв tg(x)";
         }
