@@ -25,6 +25,7 @@ typedef double (*MathFunc)(double);
 
 /* Объявления функций */
 void show_info(void);
+void clear_input(void);
 double math_Y(double x);
 double math_V(double x);
 const char* check_error(MathFunc f, double x);
@@ -70,9 +71,12 @@ int main(void)
         printf("0. Выход\n");
         printf("Укажите пункт: ");
 
-        if (scanf("%d", &menu) != 1) return 1;
+        if (scanf("%d", &menu) != 1) {
+            clear_input();
+            printf("Ошибка: нужно ввести число.\n");
+            continue;
+        }
 
-        // Защита для пунктов, где нужен выбор функции
         if (menu >= 1 && menu <= 6) {
             current_f = (menu % 2 != 0) ? math_Y : math_V;
             fn_name = (menu % 2 != 0) ? "Y(x)" : "V(x)";
@@ -82,9 +86,13 @@ int main(void)
         case 1:
         case 2:
             printf("Введите x: ");
-            if (scanf("%lf", &x) != 1) return 1;
+            if (scanf("%lf", &x) != 1) {
+                clear_input();
+                printf("Ошибка: нужно ввести число.\n");
+                break;
+            }
 
-            y = calculate(current_f, x, &err_msg); // Сначала сохраняем в y
+            y = calculate(current_f, x, &err_msg);
 
             if (isnan(y)) printf("%s: ошибка -> %s\n", fn_name, err_msg);
             else printf("%s = %.6g\n", fn_name, y);
@@ -96,26 +104,28 @@ int main(void)
         case 6:
             printf("Тип интервала (1-[a,b], 2-(a,b), 3-(a,b], 4-[a,b)): ");
             if (scanf("%d", &type) != 1 || type < 1 || type > 4) {
+                clear_input();
                 printf("Неверный тип.\n");
                 break;
             }
 
             printf("Введите a, b, dx: ");
-            if (scanf("%lf %lf %lf", &a, &b, &dx) != 3) return 1;
-
-            // Здесь a == b (вырожденный отрезок) пропускается, что правильно
-            if (a > b || dx <= 0 || (b - a) / dx >= MAX_PTS) {
-                printf("Ошибка ввода границ или превышен лимит (%d).\n", MAX_PTS);
+            if (scanf("%lf %lf %lf", &a, &b, &dx) != 3) {
+                clear_input();
+                printf("Ошибка ввода границ.\n");
                 break;
             }
 
+            // ЕДИНЫЙ СПОСОБ: fill_array теперь сама проверяет границы
             n = fill_array(a, b, dx, type, x_arr);
-            if (n == 0) { printf("Нет точек для обработки.\n"); break; }
+            if (n == 0) {
+                printf("Ошибка ввода границ, шаг <= 0 или превышен лимит (%d).\n", MAX_PTS);
+                break;
+            }
 
             if (menu == 3 || menu == 4) {
                 printf("\nТаблица %s\n", fn_name);
                 printf("%10s %15s\n", "x", fn_name);
-
                 for (i = 0; i < n; i++) {
                     y = calculate(current_f, x_arr[i], &err_msg);
                     if (isnan(y)) printf("%10.4f %15s  %s\n", x_arr[i], "---", err_msg);
@@ -124,8 +134,6 @@ int main(void)
             }
             else {
                 ymin = 0; ymax = 0; is_found = 0;
-
-                // ОДИН проход для нахождения минимума и максимума (как в ревью)
                 for (i = 0; i < n; i++) {
                     y = calculate(current_f, x_arr[i], &err_msg);
                     if (isnan(y)) continue;
@@ -133,7 +141,6 @@ int main(void)
                     if (!is_found || y > ymax) ymax = y;
                     is_found = 1;
                 }
-
                 if (!is_found) { printf("Нельзя построить график.\n"); break; }
                 if (ymin > 0) ymin = 0;
                 if (ymax < 0) ymax = 0;
@@ -145,7 +152,6 @@ int main(void)
                     y = calculate(current_f, x_arr[i], &err_msg);
                     pt_col = -1;
                     if (!isnan(y)) pt_col = (ymax > ymin) ? (int)((y - ymin) / (ymax - ymin) * (WIDTH - 1) + 0.5) : WIDTH / 2;
-
                     printf("%10.4f :", x_arr[i]);
                     for (col = 0; col < WIDTH; col++)
                         putchar(col == pt_col ? '*' : (col == axis_col ? '|' : ' '));
@@ -156,17 +162,34 @@ int main(void)
 
         case 7:
             printf("Функция (1-Y, 2-V): ");
-            if (scanf("%d", &fn) != 1 || fn < 1 || fn > 2) break;
+            if (scanf("%d", &fn) != 1 || fn < 1 || fn > 2) {
+                clear_input();
+                printf("Ошибка выбора.\n");
+                break;
+            }
             current_f = (fn == 1) ? math_Y : math_V;
 
-            printf("Тип интервала: ");
-            if (scanf("%d", &type) != 1) return 1;
+            printf("Тип интервала (1-4): ");
+            if (scanf("%d", &type) != 1 || type < 1 || type > 4) {
+                clear_input();
+                printf("Неверный тип.\n");
+                break;
+            }
+
             printf("Введите a, b, dx: ");
-            if (scanf("%lf %lf %lf", &a, &b, &dx) != 3) return 1;
+            if (scanf("%lf %lf %lf", &a, &b, &dx) != 3) {
+                clear_input();
+                printf("Ошибка ввода.\n");
+                break;
+            }
 
             y_arr = make_array(current_f, a, b, dx, type, &arr_sz);
 
-            if (arr_sz == 0) { free(y_arr); printf("Пусто.\n"); break; }
+            if (arr_sz == 0) {
+                free(y_arr);
+                printf("Ошибка ввода границ, шаг <= 0, превышен лимит или пустой промежуток.\n");
+                break;
+            }
 
             printf("\nИсходный массив:\n");
             for (i = 0; i < arr_sz; i++) {
@@ -176,7 +199,6 @@ int main(void)
 
             printf("\nСортировка ('a' - возр., 'd' - убыв.): ");
             scanf(" %c", &sort_dir);
-
             sort_array(y_arr, arr_sz, sort_dir);
 
             printf("\nРезультат:\n");
@@ -184,34 +206,63 @@ int main(void)
                 if (isnan(y_arr[i])) printf("[%d]: NaN\n", i + 1);
                 else printf("[%d]: %.6g\n", i + 1, y_arr[i]);
             }
-
             free(y_arr);
             break;
 
-        case 8: // П32 - Обработка наборов и случайных значений
+        case 8:
             printf("Выберите функцию для П32 (1-Y, 2-V): ");
-            if (scanf("%d", &fn) != 1 || fn < 1 || fn > 2) break;
+            if (scanf("%d", &fn) != 1 || fn < 1 || fn > 2) {
+                clear_input();
+                break;
+            }
             current_f = (fn == 1) ? math_Y : math_V;
             fn_name = (fn == 1) ? "Y(x)" : "V(x)";
 
-            printf("\n--- Ввод 10 аргументов (xmin и dx) ---\n");
-            for (i = 0; i < 10; i++) {
-                printf("Пара %d: введите xmin и dx: ", i + 1);
-                if (scanf("%lf %lf", &a, &dx) != 2) return 1;
-
-                y = calculate(current_f, a, &err_msg); // Проверка для каждого элемента
-                if (isnan(y)) printf("  %s(%.2f) = ошибка -> %s\n", fn_name, a, err_msg);
-                else printf("  %s(%.2f) = %.6g\n", fn_name, a, y);
+            // 1. Набор введённых аргументов
+            printf("\n--- 1. Набор введенных аргументов ---\n");
+            printf("Введите количество аргументов N (до %d): ", MAX_PTS);
+            if (scanf("%d", &n_rand) != 1 || n_rand < 1 || n_rand > MAX_PTS) {
+                clear_input();
+                break;
             }
 
-            printf("\n--- Генерация N случайных аргументов ---\n");
-            printf("Введите N и границы [a, b]: ");
-            if (scanf("%d %lf %lf", &n_rand, &rand_a, &rand_b) != 3) return 1;
-
+            printf("Введите %d значений x: ", n_rand);
             for (i = 0; i < n_rand; i++) {
-                // Формула генерации случайного числа
-                x = rand_a + (rand_b - rand_a) * rand() / (RAND_MAX + 1.0);
+                if (scanf("%lf", &x_arr[i]) != 1) {
+                    clear_input();
+                    n_rand = 0; // Сбрасываем, чтобы пропустить вывод
+                    break;
+                }
+            }
+            for (i = 0; i < n_rand; i++) {
+                y = calculate(current_f, x_arr[i], &err_msg);
+                if (isnan(y)) printf("  %s(%.4f) = ошибка -> %s\n", fn_name, x_arr[i], err_msg);
+                else printf("  %s(%.4f) = %.6g\n", fn_name, x_arr[i], y);
+            }
 
+            // 2. Десять аргументов по xmin и dx
+            printf("\n--- 2. Десять аргументов с шагом ---\n");
+            printf("Введите xmin и dx: ");
+            if (scanf("%lf %lf", &a, &dx) != 2) {
+                clear_input();
+                break;
+            }
+            for (i = 0; i < 10; i++) {
+                x = a + i * dx;
+                y = calculate(current_f, x, &err_msg);
+                if (isnan(y)) printf("  %s(%.4f) = ошибка -> %s\n", fn_name, x, err_msg);
+                else printf("  %s(%.4f) = %.6g\n", fn_name, x, y);
+            }
+
+            // 3. N случайных аргументов
+            printf("\n--- 3. N случайных аргументов ---\n");
+            printf("Введите N, xmin, xmax: ");
+            if (scanf("%d %lf %lf", &n_rand, &rand_a, &rand_b) != 3) {
+                clear_input();
+                break;
+            }
+            for (i = 0; i < n_rand; i++) {
+                x = rand_a + (rand_b - rand_a) * rand() / (RAND_MAX + 1.0);
                 y = calculate(current_f, x, &err_msg);
                 if (isnan(y)) printf("  %s(%.4f) = ошибка -> %s\n", fn_name, x, err_msg);
                 else printf("  %s(%.4f) = %.6g\n", fn_name, x, y);
@@ -238,11 +289,16 @@ void show_info(void) {
     puts("|      Вариант 15. Левашов Д.И. (6ИД-261)          |");
     puts("|                                                  |");
     puts("|  Y(x) = 2*sin(pi*x)*sin(3*pi*x) - 0.5            |");
-    puts("|                                                  |");
     puts("|  V(x) = 1.5*x^2 - tg(x),             [-2; 2]     |");
     puts("|         e^(x+1) + sqrt(x^3),         x > 2       |");
     puts("|         (2/3)*sin(x^2) + ln|x|,      x < -2      |");
     puts("----------------------------------------------------");
+}
+
+// Очищает поток ввода от случайного мусора (букв, лишних пробелов)
+void clear_input(void) {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
 }
 
 double math_Y(double x) {
@@ -260,10 +316,11 @@ const char* check_error(MathFunc f, double x) {
     if (f == math_Y) return NULL;
 
     if (f == math_V) {
-        // Изменено на "выбранное ограничение расчёта" согласно ревью
         if (x > 2.0 && x + 1.0 > MAX_X) return "выход за выбранное ограничение";
+
+        // ИСПРАВЛЕНИЕ: Проверяем косинус, чтобы точно ловить разрывы (включая 1.5708)
         if (x >= -2.0 && x <= 2.0) {
-            if (fabs(fabs(x) - PI_VAL / 2.0) < 1e-6) return "разрыв tg(x)";
+            if (fabs(cos(x)) < 0.001) return "разрыв tg(x)";
         }
     }
     return NULL;
@@ -271,12 +328,9 @@ const char* check_error(MathFunc f, double x) {
 
 double calculate(MathFunc f, double x, const char** err) {
     double res;
-
     *err = check_error(f, x);
     if (*err != NULL) return NAN;
-
     res = f(x);
-
     if (!isfinite(res)) {
         *err = "выход за границы";
         return NAN;
@@ -286,14 +340,22 @@ double calculate(MathFunc f, double x, const char** err) {
 
 int is_in_interval(double x, double a, double b, int type) {
     double eps = PRECISION * (fabs(a) + fabs(b) + 1);
-    int left = (type == 1 || type == 4) ? (x >= a - eps) : (x > a + eps);
-    int right = (type == 1 || type == 3) ? (x <= b + eps) : (x < b - eps);
-    return left && right;
+    int left_ok = 0, right_ok = 0;
+    switch (type) {
+    case 1: left_ok = (x >= a - eps); right_ok = (x <= b + eps); break; // [a,b]
+    case 2: left_ok = (x > a + eps); right_ok = (x < b - eps); break;   // (a,b)
+    case 3: left_ok = (x > a + eps); right_ok = (x <= b + eps); break;  // (a,b]
+    case 4: left_ok = (x >= a - eps); right_ok = (x < b - eps); break;  // [a,b)
+    default: return 0;
+    }
+    return left_ok && right_ok;
 }
 
 int fill_array(double a, double b, double dx, int type, double* arr) {
+    if (a > b || dx <= 0 || (b - a) / dx >= MAX_PTS) {
+        return 0;
+    }
     int cnt = 0, steps = (int)((b - a) / dx + PRECISION) + 1;
-
     for (int i = 0; i < steps; i++) {
         double x = a + i * dx;
         if (is_in_interval(x, a, b, type)) {
@@ -307,11 +369,13 @@ double* make_array(MathFunc f, double a, double b, double dx, int type, int* cou
     const char* err;
     double* arr = (double*)malloc(MAX_PTS * sizeof(double));
     int n = fill_array(a, b, dx, type, arr);
-
+    if (n == 0) {
+        *count = 0;
+        return arr;
+    }
     for (int i = 0; i < n; i++) {
         arr[i] = calculate(f, arr[i], &err);
     }
-
     *count = n;
     return arr;
 }
@@ -319,7 +383,6 @@ double* make_array(MathFunc f, double a, double b, double dx, int type, int* cou
 void sort_array(double* arr, int n, char dir) {
     for (int i = 0; i < n - 1; i++) {
         for (int j = 0; j < n - i - 1; j++) {
-
             if (isnan(arr[j]) && !isnan(arr[j + 1])) {
                 double t = arr[j]; arr[j] = arr[j + 1]; arr[j + 1] = t;
             }
