@@ -3,11 +3,11 @@
  * Работа с функциями Y(x) и V(x). Вариант 15.
  *
  * Y(x) = 2 * sin(pi*x) * sin(3*pi*x) - 0.5
- * V(x) = 1.5*x^2 - tan(x),               -2 <= x <= 2
- *        e^(x+1) + sqrt(x^3),            x > 2
+ * 
+ *         1.5*x^2 - tan(x),              -2 <= x <= 2
+ * V(x) =  e^(x+1) + sqrt(x^3),           x > 2
  *        (2/3)*sin(x^2) + ln|x|,         x < -2
  */
-
 #define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <math.h>
@@ -18,17 +18,19 @@
 #include <limits.h>
 
 #define PI 3.14159265358979323846
-#define GRAPH_WIDTH 60
+#define GRAPH_WIDTH 60 /*Ширина графика*/
 
 typedef double (*TFun)(double);
 
-/* Y(x); при переполнении возвращает HUGE_VAL */
+/*Y(x); при переполнении возвращает HUGE_VAL*/
 double math_Y(double x);
-/* V(x) по трём ветвям; проверяет ОДЗ и переполнение */
+/*V(x) по трём ветвям; проверяет ОДЗ и переполнение*/
 double math_V(double x);
-/* Формирует массив y для f на интервале; если x_out != NULL, возвращает и x */
+/*Формирует массив y для f на интервале.
+count — обязательный выходной параметр (размер массива).
+x_out — необязательный (если NULL, массив x освобождается).*/
 double* tabl_func(TFun f, double a, double b, double dx, int type, double** x_out, int* count);
-/* Сортирует массив; HUGE_VAL уводит в конец */
+/*Сортирует массив; HUGE_VAL уводит в конец*/
 double* sort_func(double* arr, int n, char dir);
 
 int main(void)
@@ -46,7 +48,7 @@ int main(void)
 
     printf("Курсовой проект. Вариант 15. Левашов Д.И. (6ИД-261)\n");
     printf("\nY(x) = 2*sin(pi*x)*sin(3*pi*x) - 0.5\n");
-    printf("\n       1.5*x^2 - tan(x),              -2 <= x <= 2\n");
+    printf("\n       1.5*x^2 - tan(x),             -2 <= x <= 2\n");
     printf("V(x) = exp(x+1) + sqrt(x^3),          x > 2\n");
     printf("       (2/3)*sin(x^2) + ln|x|,        x < -2\n");
     printf("\nДробные числа вводите через точку.\n");
@@ -106,7 +108,6 @@ int main(void)
                 printf("Ошибка ввода.\n");
                 break;
             }
-
             y = f(x);
             if (y == HUGE_VAL)
                 printf("%s: не определена\n", func_name);
@@ -153,16 +154,13 @@ int main(void)
                 }
             }
             else {
-                ymin = 0;
-                ymax = 0;
-                found = 0;
+                ymin = 0; ymax = 0; found = 0;
                 for (i = 0; i < count; i++) {
                     if (y_arr[i] == HUGE_VAL) continue;
                     if (!found || y_arr[i] < ymin) ymin = y_arr[i];
                     if (!found || y_arr[i] > ymax) ymax = y_arr[i];
                     found = 1;
                 }
-
                 if (!found) {
                     printf("Нет допустимых значений для графика.\n");
                 }
@@ -185,7 +183,6 @@ int main(void)
                             else
                                 pt_col = GRAPH_WIDTH / 2;
                         }
-
                         printf("%16.12g :", x_arr[i]);
                         for (col = 0; col < GRAPH_WIDTH; col++) {
                             if (col == pt_col) putchar('*');
@@ -266,7 +263,6 @@ int main(void)
                 printf("Ошибка количества.\n");
                 break;
             }
-
             for (i = 0; i < count; i++) {
                 printf("x[%d] = ", i + 1);
                 rc = scanf("%lf", &x);
@@ -274,7 +270,6 @@ int main(void)
                     printf("Ошибка ввода.\n");
                     break;
                 }
-
                 y = f(x);
                 if (y == HUGE_VAL)
                     printf("  не определена\n");
@@ -294,7 +289,6 @@ int main(void)
                 printf("Шаг не может быть равен 0.\n");
                 break;
             }
-
             for (i = 0; i < 10; i++) {
                 x = a + i * dx;
                 y = f(x);
@@ -316,7 +310,6 @@ int main(void)
                 printf("Ошибка: N > 0 и xmin < xmax.\n");
                 break;
             }
-
             for (i = 0; i < count; i++) {
                 x = a + (b - a) * (double)rand() / RAND_MAX;
                 y = f(x);
@@ -352,68 +345,66 @@ double math_V(double x)
         if (x < -sqrt(DBL_MAX)) return HUGE_VAL;
         return (2.0 / 3.0) * sin(x * x) + log(fabs(x));
     }
-
     if (x <= 2.0) {
         if (fabs(cos(x)) < 4.0 * DBL_EPSILON) return HUGE_VAL;
         return 1.5 * x * x - tan(x);
     }
-
     if (x + 1.0 > log(DBL_MAX)) return HUGE_VAL;
     return exp(x + 1.0) + sqrt(x * x * x);
 }
 
-double* tabl_func(TFun f, double a, double b, double dx, int type, double** x_out, int* count)
+double* tabl_func(TFun f, double a, double b, double dx, int type,
+    double** x_out, int* count)
 {
     int n, start, end, cnt, i;
-    double span, ratio, ratio_eps, coord_eps, last;
-    double* x_arr = NULL;
-    double* y_arr = NULL;
+    double span, x, eps;
+    double* x_arr;
+    double* y_arr;
 
-    if (dx <= 0.0 || a > b) {
-        *count = 0;
-        return NULL;
-    }
+    if (count == NULL) return NULL;
+    *count = 0;
+
+    if (dx <= 0.0 || a > b) return NULL;
+
+    eps = 8.0 * DBL_EPSILON * (fabs(a) + fabs(b) + fabs(dx) + 1.0);
 
     span = b - a;
-    ratio = span / dx;
-    if (ratio > (double)INT_MAX) {
-        *count = 0;
-        return NULL;
-    }
+    if (span / dx > (double)INT_MAX) return NULL;
 
-    ratio_eps = 4.0 * DBL_EPSILON * (fabs(ratio) + 1.0);
-    n = (int)(ratio + ratio_eps) + 1;
+    n = 0;
+    for (i = 0; ; i++) {
+        x = a + i * dx;
+        if (x > b + eps) break;
+        n++;
+        if (n > INT_MAX - 1) return NULL;
+    }
+    if (n == 0) return NULL;
 
     start = 0;
     end = n - 1;
 
     if (type == 2 || type == 3) start = 1;
     if (type == 2 || type == 4) {
-        last = a + (n - 1) * dx;
-        coord_eps = 4.0 * DBL_EPSILON * (fabs(a) + fabs(b) + fabs(dx) + 1.0);
-        if (fabs(last - b) <= coord_eps) end = n - 2;
+        x = a + (n - 1) * dx;
+        if (fabs(x - b) <= eps) end = n - 2;
     }
 
     cnt = end - start + 1;
-    if (cnt <= 0) {
-        *count = 0;
-        return NULL;
-    }
+    if (cnt <= 0) return NULL;
 
     x_arr = (double*)malloc(cnt * sizeof(double));
-    if (x_arr == NULL) {
-        *count = 0;
-        return NULL;
-    }
+    if (x_arr == NULL) return NULL;
 
     for (i = 0; i < cnt; i++) {
-        x_arr[i] = a + (start + i) * dx;
+        x = a + (start + i) * dx;
+        if (fabs(x - a) <= eps) x = a;
+        if (fabs(x - b) <= eps) x = b;
+        x_arr[i] = x;
     }
 
     y_arr = (double*)malloc(cnt * sizeof(double));
     if (y_arr == NULL) {
         free(x_arr);
-        *count = 0;
         return NULL;
     }
 
@@ -457,6 +448,5 @@ double* sort_func(double* arr, int n, char dir)
             }
         }
     }
-
     return arr;
 }
